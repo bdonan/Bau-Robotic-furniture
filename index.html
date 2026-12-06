@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Robotic Furniture Configurator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>Robotic furniture configurator</h1>
+    <p>Shape a piece, check it fits the robot cell, then copy a KUKA program that prints it as one continuous spiral.</p>
+  </div>
+  <div class="seg" id="types" role="group" aria-label="Furniture type"></div>
+</header>
+<section class="main">
+  <div class="view" id="view"><div class="loading" id="loading">Loading 3D view…</div>
+    <div class="hud" id="hud"></div></div>
+  <aside class="ctrl">
+    <h2>Shape</h2>
+    <div id="shape"></div>
+    <div class="btns"><button class="btn" id="rand">Randomise</button><button class="btn" id="reset">Reset</button><button class="btn" id="undo">Undo</button></div>
+    <h2 style="margin-top:14px">Print</h2>
+    <div id="print"></div>
+    <label class="row" style="display:block"><span style="font-size:14px">Material</span>
+      <select id="mat"></select></label>
+    <details id="robot"><summary>Robot cell settings</summary>
+      <div class="grid2" id="robotf"></div>
+    </details>
+  </aside>
+</section>
+
+<section class="ticket">
+  <div class="card">
+    <h2>Print job</h2>
+    <div class="figs" id="figs"></div>
+    <ul class="checks" id="checks"></ul>
+    <div class="status" id="status"></div>
+    <p class="note">The starting values (bed size, bead width, speed, densities) are typical examples, not a specific shop's setup.</p>
+  </div>
+  <div class="card">
+    <h2>KUKA program (KRL)</h2>
+    <div class="btns" style="margin-top:0"><button class="btn go" id="copyk">Copy .src program</button><button class="btn" id="copyc">Copy toolpath CSV</button><span id="copied" class="note" style="margin:0;align-self:center" aria-live="polite"></span></div>
+    <pre id="krl"></pre>
+    <p class="note">A starting point only: check the tool and base frames, simulate in KUKA.Sim or KUKA|prc, and run the first print in T1 at reduced speed. The CSV (x,y,z in mm, base frame, nozzle one layer above the bed at the start) imports into Grasshopper.</p>
+  </div>
+</section>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
