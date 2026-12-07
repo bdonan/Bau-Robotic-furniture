@@ -3,51 +3,146 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Robotic Furniture Configurator</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<title>Bau Robotic Furniture Configurator</title>
+<link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/styles.css">
+<!-- Three.js r128's add-ons import the bare name "three"; this map points it at the same file viewer.js loads. -->
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.module.js" } }</script>
 </head>
 <body>
-<header class="top">
-  <div>
-    <h1>Robotic furniture configurator</h1>
-    <p>Shape a piece, check it fits the robot cell, then copy a KUKA program that prints it as one continuous spiral.</p>
-  </div>
-  <div class="seg" id="types" role="group" aria-label="Furniture type"></div>
-</header>
-<section class="main">
-  <div class="view" id="view"><div class="loading" id="loading">Loading 3D view…</div>
-    <div class="hud" id="hud"></div></div>
-  <aside class="ctrl">
-    <h2>Shape</h2>
-    <div id="shape"></div>
-    <div class="btns"><button class="btn" id="rand">Randomise</button><button class="btn" id="reset">Reset</button><button class="btn" id="undo">Undo</button></div>
-    <h2 style="margin-top:14px">Print</h2>
-    <div id="print"></div>
-    <label class="row" style="display:block"><span style="font-size:14px">Material</span>
-      <select id="mat"></select></label>
-    <details id="robot"><summary>Robot cell settings</summary>
-      <div class="grid2" id="robotf"></div>
-    </details>
-  </aside>
-</section>
+<div class="planner">
+  <header class="bar">
+    <h1 class="brand"><svg class="mark" viewBox="0 0 48 16" aria-hidden="true"><circle cx="8" cy="8" r="7" class="r"/><rect x="17" y="1" width="14" height="14" class="y"/><path d="M33 15L40 1l7 14z" class="b"/></svg><span>Bau Robotic Furniture</span></h1>
+    <nav class="steps" aria-label="Planner steps">
+      <ol>
+        <li><button data-go="0"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8"/></svg><span>Choose</span></button></li>
+        <li><button data-go="1"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="2.5" width="15" height="15"/></svg><span>Shape</span></button></li>
+        <li><button data-go="2"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5l8 15H2z"/></svg><span>Finish</span></button></li>
+        <li><button data-go="3"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="2.5" width="15" height="15"/></svg><span>Checkout</span></button></li>
+      </ol>
+    </nav>
+    <div class="tools">
+      <button class="btn ghost" type="button" id="undo">Undo</button>
+      <button class="btn ghost" type="button" id="themeToggle" aria-label="Switch color theme"><svg class="theme-ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5"/><path d="M8 3v10a5 5 0 0 1 0-10z" fill="currentColor" stroke="none"/></svg><span id="themeLabel">Theme</span></button>
+      <a class="btn ghost" href="#studio" id="studioLink">For the studio</a>
+    </div>
+  </header>
 
-<section class="ticket">
-  <div class="card">
-    <h2>Print job</h2>
-    <div class="figs" id="figs"></div>
-    <ul class="checks" id="checks"></ul>
-    <div class="status" id="status"></div>
-    <p class="note">The starting values (bed size, bead width, speed, densities) are typical examples, not a specific shop's setup.</p>
+  <main class="work">
+    <section class="panel" id="panel" aria-label="Current step">
+      <!-- 1. choose -->
+      <div class="step" data-step="0">
+        <h2>Choose a piece</h2>
+        <p class="lede">Each one is printed by a robot arm as a single continuous spiral of plastic.</p>
+        <div class="tiles" id="types" role="group" aria-label="Furniture type"></div>
+      </div>
+      <!-- 2. shape -->
+      <div class="step" data-step="1">
+        <h2>Shape it</h2>
+        <div id="shape"></div>
+        <p class="limit-note" id="limitNote" role="status" aria-live="polite"></p>
+        <div class="btns"><button class="btn" type="button" id="rand">Randomize form</button><button class="btn" type="button" id="reset">Reset shape</button></div>
+        <h3>Can it print?</h3>
+        <ul class="checks" id="checks"></ul>
+      </div>
+      <!-- 3. finish -->
+      <div class="step" data-step="2">
+        <h2>Pick a finish</h2>
+        <fieldset class="mats" id="mats"><legend class="sr">Material</legend></fieldset>
+        <p class="note">The color comes with the material. Each one shows the fine ridges of its print layers.</p>
+      </div>
+      <!-- 4. checkout -->
+      <div class="step" data-step="3">
+        <h2>Checkout</h2>
+        <ol class="sub" id="sub">
+          <li data-sub="0">Review</li><li data-sub="1">Delivery</li><li data-sub="2">Send request</li>
+        </ol>
+
+        <div class="pane" data-pane="0">
+          <p class="ticket-id"><span id="code"></span><span class="mat" id="ticketMat"></span></p>
+          <dl class="figs" id="figs"></dl>
+          <h3>Estimated price</h3>
+          <dl class="figs" id="breakdown"></dl>
+          <p class="note">An estimate from example rates; delivery is not included. The studio confirms the final price before printing.</p>
+          <p class="stamp" id="status" role="status" aria-live="polite"></p>
+        </div>
+
+        <form class="pane form" data-pane="1" id="delivery" novalidate>
+          <p class="note form-req">All fields required unless marked optional.</p>
+          <label>Full name<input name="name" autocomplete="name" aria-describedby="err-name" required><span class="field-err" id="err-name"></span></label>
+          <label>Email<input name="email" type="email" autocomplete="email" aria-describedby="err-email" required><span class="field-err" id="err-email"></span></label>
+          <label>Street address<input name="street" autocomplete="street-address" aria-describedby="err-street" required><span class="field-err" id="err-street"></span></label>
+          <label>Apartment, suite, etc. (optional)<input name="apt" autocomplete="address-line2"></label>
+          <div class="three">
+            <label>City<input name="city" autocomplete="address-level2" aria-describedby="err-city" required><span class="field-err" id="err-city"></span></label>
+            <label>State / Region<input name="state" autocomplete="address-level1" aria-describedby="err-state" required><span class="field-err" id="err-state"></span></label>
+            <label>ZIP / Postal<input name="zip" autocomplete="postal-code" aria-describedby="err-zip" required><span class="field-err" id="err-zip"></span></label>
+          </div>
+          <label>Country<input name="country" autocomplete="country-name" value="United States" aria-describedby="err-country" required><span class="field-err" id="err-country"></span></label>
+          <p class="err" id="formErr" role="alert"></p>
+          <button class="sr" tabindex="-1" aria-hidden="true">Continue</button>
+        </form>
+
+        <div class="pane" data-pane="2">
+          <dl class="figs" id="paySummary"></dl>
+          <div id="orderNext">
+            <h3>What happens next</h3>
+            <ol class="after">
+              <li><span><b>You send the request.</b> Your email app opens with the design and delivery details filled in. Nothing is sent until you press send there.</span></li>
+              <li><span><b>The studio replies.</b> They check the design and confirm the final price and a delivery date.</span></li>
+              <li><span><b>The robot prints it.</b> Once you agree the price and pay the studio, your piece goes on the printer.</span></li>
+            </ol>
+            <div class="btns"><button class="btn" type="button" id="copyEmail">Copy full order email</button><button class="btn" type="button" id="copyOrder">Copy design link</button><span id="orderCopied" class="note inline" aria-live="polite"></span></div>
+          </div>
+          <p class="note" id="payInfo"></p>
+          <p class="confirm" id="payNote" role="status" aria-live="polite"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="stage" id="view" aria-label="Preview">
+      <div class="loading" id="loading">Loading 3D view…</div>
+      <div class="stage-controls" id="stageControls" hidden>
+        <button class="btn ghost measure" type="button" id="measure" aria-pressed="true">Measurements</button>
+        <button class="btn ghost" type="button" id="resetView">Reset view</button>
+      </div>
+      <div class="hud">
+        <span class="chip" id="hudStatus"></span>
+        <span class="hint" id="hudHint"></span>
+      </div>
+    </section>
+  </main>
+
+  <footer class="dock">
+    <div class="piece" id="piece"></div>
+    <div class="price" id="price"></div>
+    <div class="nav">
+      <button class="btn" id="back">Back</button>
+      <button class="btn dark" id="next"></button>
+      <button class="btn go" id="checkout">Checkout</button>
+    </div>
+  </footer>
+</div>
+
+<details class="studio" id="studio">
+  <summary>For the studio: print settings and robot program</summary>
+  <div class="studio-body">
+    <div>
+      <h3>Print settings</h3>
+      <div id="print"></div>
+      <ul class="checks" id="studioChecks"></ul>
+      <h3>Robot cell</h3>
+      <div class="grid2" id="robotf"></div>
+      <p class="note">The starting values (bed size, bead width, speed, densities, prices per kilogram) are typical examples, not a specific shop's setup.</p>
+    </div>
+    <div>
+      <h3>KUKA program (KRL)</h3>
+      <div class="btns"><button class="btn" id="copyk">Copy .src program</button><button class="btn" id="copyc">Copy toolpath CSV</button><button class="btn" id="copylink">Copy design link</button><span id="copied" class="note inline" aria-live="polite"></span></div>
+      <pre id="krl" tabindex="0" aria-label="Program preview"></pre>
+      <p class="note">A starting point only: check the tool and base frames, simulate in KUKA.Sim or KUKA|prc, and run the first print in T1 at reduced speed. The CSV (x,y,z in mm, base frame, nozzle one layer above the bed at the start) imports into Grasshopper.</p>
+    </div>
   </div>
-  <div class="card">
-    <h2>KUKA program (KRL)</h2>
-    <div class="btns" style="margin-top:0"><button class="btn go" id="copyk">Copy .src program</button><button class="btn" id="copyc">Copy toolpath CSV</button><span id="copied" class="note" style="margin:0;align-self:center" aria-live="polite"></span></div>
-    <pre id="krl"></pre>
-    <p class="note">A starting point only: check the tool and base frames, simulate in KUKA.Sim or KUKA|prc, and run the first print in T1 at reduced speed. The CSV (x,y,z in mm, base frame, nozzle one layer above the bed at the start) imports into Grasshopper.</p>
-  </div>
-</section>
+</details>
 
 <script type="module" src="src/main.js"></script>
 </body>

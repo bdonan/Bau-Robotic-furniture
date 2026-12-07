@@ -6,7 +6,7 @@ Guidance for Claude Code when working in this repository.
 
 A browser configurator for robot-printed furniture. The user picks a model (stool, side table, lamp shade, bench, C table), shapes it with sliders, sees a 3D preview with print layers, gets print-job figures and checks, and copies a KUKA KRL program (`.src`) that prints the piece as one continuous spiral (vase mode) with a pellet extruder on a KUKA arm.
 
-Plain HTML, CSS and JavaScript ES modules. **No build step and no npm dependencies.** Three.js r128 loads from a CDN in `src/viewer.js` only.
+Plain HTML, CSS and JavaScript ES modules. **No build step and no npm dependencies.** Three.js r128 loads from a CDN in `src/viewer.js`; the import map in `index.html` points the bare name `three` (used by OrbitControls) at the same file. Fonts are self-hosted in `assets/fonts/` (`css/fonts.css`).
 
 ## Commands
 
@@ -26,26 +26,32 @@ slider -> state S -> build(S) -> generator(P, lh) -> loops -> { figures, checks,
 | File | Role | Has DOM? |
 |---|---|---|
 | `src/models.js` | `TYPES` (models + sliders), `PRINT`, `MATS`, `ROBOT`, `defaults()` | no |
-| `src/shape-utils.js` | `N` (points per layer) and `resample()`; no imports | no |
-| `src/geometry.js` | `shell()`, `profile()`, `outline()`, `GEN`, `build()`, `checks()` | no |
+| `src/shape-utils.js` | `N` (points per layer), `resample()`, and `triangulate2D()`; no imports | no |
+| `src/geometry.js` | `shell()`, `profile()`, `outline()`, `capped()`, `cappedProfile()`, `GEN`, `build()`, `checks()` | no |
 | `src/generators/*.js` | custom generators for individual models | no |
-| `src/krl.js` | `krl(G, S)` program lines, `csv(G, S)` | no |
+| `src/elevation.js` | `elevation(loops, kind)`: flat 2D SVG paths for the model buttons and the no-3D fallback | no |
+| `src/units.js` | `UNITS` ('us' or 'metric'), `len()`, `size3()`, `weight()`, `sliderScale()`: client-facing inches and pounds; the app itself stays in mm and kg | no |
+| `src/pricing.js` | `estimate(G, S)`: price from `PRICING` and each material's price per kg (example rates) | no |
+| `src/checkout.js` | `startPayment(order)`: the one hook for a hosted payment page; `PAYMENT.endpoint` empty = not connected, and checkout ends with `orderEmail(order)`, a mailto to `ORDER.email` (placeholder until the studio's address is set) | fetch only |
+| `src/krl.js` | `krl(G, S)` program lines, `krlPreview(G, S)`, `csv(G, S)` | no |
 | `src/state.js` | `fresh()`, `load()`, `save()` (localStorage key `rfc-state`), undo `history` | localStorage only |
 | `src/main.js` | renders controls, figures, checks, program preview; events; lazy-loads the viewer | yes |
 | `src/viewer.js` | Three.js scene; `createViewer(el)` returns `draw(G, S)` | yes |
 | `index.html`, `css/styles.css` | layout and theme (light/dark via `light-dark()`) | — |
 
-`models.js`, `shape-utils.js`, `geometry.js`, `generators/` and `krl.js` must stay pure (importable in Node) so the tests can run them.
+`models.js`, `shape-utils.js`, `geometry.js`, `generators/`, `elevation.js`, `units.js`, `pricing.js` and `krl.js` must stay pure (importable in Node) so the tests can run them.
 
 ## Invariants — do not break
 
 1. **Every layer has exactly `N` (160) points**, in the same order on every layer. The 3D mesh joins point *i* of layer *k* to point *i* of layer *k+1*.
-2. **z never decreases** along the flattened loops. That is what makes one continuous spiral. A test checks it.
+2. **z never decreases** along `[...G.cap, ...G.loops.flat(), ...(G.topCap || [])]`. That is what makes one continuous path. A test checks it.
 3. Side-printed outlines are **one closed loop that never crosses itself**, starting from the **same corner on every layer**. Use `resample()` to get N evenly spaced points.
 4. Upright generators push `[x, y, z, r]`; the 4th value feeds the radial overhang check.
 5. `kind` means print orientation: `'shell'` = upright, `'profile'` = on its side (rotated to stand upright in the viewer; KRL centres it on the bed).
-6. Keep the safety comments in the KRL header and the UI notes ("verify frames, simulate, first run in T1"). Generated robot programs must never be presented as ready to run unchecked.
-7. Three.js is pinned to **r128**. If you upgrade, check lighting intensity and colour-management changes (r152+, r155+).
+6. Never collect card details on the page; payments go through `startPayment()` to a hosted provider, and the server must recompute the price. Prices shown are estimates from example rates and say so.
+7. Keep the safety comments in the KRL header and the UI notes ("verify frames, simulate, first run in T1"). Generated robot programs must never be presented as ready to run unchecked.
+8. Three.js is pinned to **r128**. If you upgrade, check lighting intensity and colour-management changes (r152+, r155+).
+9. **Finished solid forms:** Consumer-facing structural pieces (stool, side table, bench, C table) must render as finished solid products with crisp flat closing faces (never open hollow tubes and never tapered end bevels), backed by real closing layers in the toolpath (`cap` / `topCap`). Open silhouettes are only for intentionally open pieces like lamp shades.
 
 ## Adding a model
 
@@ -57,8 +63,9 @@ Working examples: `src/generators/facet-shell.js` (upright, Lamp shade) and `src
 
 ## Style
 
-- Small pure functions, millimetres everywhere, degrees only at the UI and KRL edges.
-- Slider rows: `['key', 'Label', min, max, default, step, 'unit']`.
+- Small pure functions, millimetres everywhere, degrees only at the UI and KRL edges. The client sees inches and pounds through `src/units.js`; the studio section and the robot program stay metric.
+- Slider rows: `['key', 'Label', min, max, default, step, 'unit']`, plus optional end labels `['Round', 'Square']` for values with no everyday unit (shown as a percentage).
+- Client-facing text uses plain words: finish names (`MATS[i][4]`), not plastics; "printer", not bed or cell. Plastic names and measured figures stay in the studio section.
 - Sentence-case UI text. No emoji.
 - Values from users go into the page with `textContent` or numeric formatting, never raw HTML.
 

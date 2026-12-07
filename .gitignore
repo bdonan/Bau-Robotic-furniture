@@ -2,3 +2,13 @@ node_modules/
 .DS_Store
 *.src
 *.log
+.claude/
+.impeccable/
+.agents/
+MISSION.md
+RESOURCES.md
+lessons/
+reference/
+assets/lesson.css
+assets/quiz.js
+
